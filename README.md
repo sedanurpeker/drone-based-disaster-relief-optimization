@@ -1,89 +1,71 @@
-#  Drone-Based Disaster Relief Distribution Optimization
+# Drone Disaster Relief Optimization
 
-[![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Scikit-learn](https://img.shields.io/badge/Scikit--learn-KMeans-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![NetworkX](https://img.shields.io/badge/NetworkX-Graph%20Analysis-informational)](https://networkx.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/sedanurpeker/drone-based-disaster-relief-optimization/actions/workflows/ci.yml/badge.svg)](https://github.com/sedanurpeker/drone-based-disaster-relief-optimization/actions/workflows/ci.yml)
 
-An optimization system that plans the most efficient distribution of relief supplies via drones in the aftermath of an earthquake.
-The system combines **K-Means clustering**, **Dijkstra's shortest path algorithm**, and the **NetworkX** graph library to:
+Plans drone trips that deliver medical and food supplies from 3 depots to 40 need points after an earthquake.
 
-- Cluster demand points based on need
-- Determine the optimal warehouse/depot for each cluster
-- Compute the shortest delivery route
-- Plan distribution according to drone capacity
+![Map of the five planned drone trips](docs/routes.png)
 
-##  Table of Contents
+## Results
 
-- [Purpose](#-purpose)
-- [Tech Stack](#-tech-stack)
-- [How It Works](#-how-it-works)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Future Improvements](#-future-improvements)
-- [Authors](#-authors)
-
-##  Purpose
-
-The goal of this project is to enable fast, planned, and optimized relief distribution after a disaster by:
-
-- Minimizing delivery time
-- Making efficient use of drone capacity
-- Ensuring relief supplies reach high-priority need zones on time
-
-##  Tech Stack
-
-| Technology | Purpose |
+| | Total distance |
 |---|---|
-| **Python** | Core language |
-| **Pandas** | Data processing |
-| **NumPy** | Mathematical computations |
-| **Scikit-learn (KMeans)** | Clustering algorithm |
-| **NetworkX** | Graph structure and shortest-path analysis |
+| First version | 967.6 km |
+| Nearest neighbour | 732.8 km |
+| Nearest neighbour + 2-opt | **710.2 km** |
 
-##  How It Works
+The final plan is 26.6% shorter than the first version. It uses 5 trips to deliver 115 units, and no trip exceeds the 30-unit capacity.
 
-1. Data is loaded from Excel files (demand points and distance matrix).
-2. Demand points are clustered using K-Means.
-3. The nearest depot is determined for each cluster.
-4. The shortest route is calculated using Dijkstra's algorithm.
-5. A distribution plan is generated based on drone capacity.
+The first version visited points in order of their distance from the depot. This ignored how far the points were from each other and made the drones fly back and forth.
 
-##  Project Structure
+![First version and current version of the routes](docs/comparison.png)
 
-```
-drone-based-disaster-relief-optimization/
-│
-├── report.docx              → Project report
-├── demand-table.xlsx        → Demand point data
-├── distance-table.xlsx      → Distance matrix
-└── main.py                  → Main Python script
-```
+## How it works
 
-##  Getting Started
+1. **Clustering:** K-Means groups need points with similar distances to the other points.
+2. **Depot selection:** each group is served by the depot with the lowest total distance.
+3. **Route:** nearest neighbour builds a first route.
+4. **Improvement:** 2-opt reverses parts of the route while this makes it shorter.
+5. **Capacity:** a route is split into more trips when the load exceeds the drone capacity.
 
-1. Install the required libraries:
+## Run locally
+
+Requires Python 3.10 or later. The commands are for Windows Command Prompt.
 
 ```bash
-pip install pandas numpy scikit-learn networkx
-```
-
-2. Run the script:
-
-```bash
+git clone https://github.com/sedanurpeker/drone-based-disaster-relief-optimization.git
+cd drone-based-disaster-relief-optimization
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
 python main.py
 ```
 
-##  Future Improvements
+The number of clusters and the drone capacity can be changed:
 
-- Dynamic route updates using real-time GPS data
-- Incorporating weather data into route planning
-- Route optimization based on drone battery level
-- Adding map-based visualization
+```bash
+python main.py --clusters 6 --capacity 20
+```
 
-##  Authors
+Recreate the comparison image:
 
-This project was built as a team effort by:
+```bash
+python compare.py
+```
 
-- **Esmanur Yıldız**
-- **Sedanur Peker**
+## Tests
+
+```bash
+pip install pytest
+python -m pytest
+```
+
+## Limitations
+
+- The distances and demands are sample data from a course project.
+- 2-opt finds good routes but does not guarantee the shortest one.
+- Battery range, weather and delivery priority are not modelled.
+
+## Authors
+
+Course project by Esmanur Yıldız and Sedanur Peker for Introduction to Machine Learning. Sedanur Peker later restructured the code and added the route improvement, map and tests.
